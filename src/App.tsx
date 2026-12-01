@@ -59,6 +59,7 @@ export default function App() {
   const [activeOSId, setActiveOSId] = useState<string>(() => localStorage.getItem('traco-os-active-id') || '');
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [showHelp, setShowHelp] = useState<boolean>(false);
+  const [hideMeasurements, setHideMeasurements] = useState<boolean>(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [storageError, setStorageError] = useState(false);
   const [darkMode, setDarkMode] = useState<boolean>(() => localStorage.getItem('traco-os-theme') === 'dark');
@@ -431,6 +432,7 @@ export default function App() {
         <div className="app-header-tools">
           <span className="header-local-status"><i /> Sistema local</span>
           {activeOS && activeTab === 'workspace' && <>
+            <button type="button" onClick={() => setHideMeasurements((value) => !value)} className="header-quiet-action" aria-pressed={hideMeasurements}><Layers className="w-4 h-4"/> {hideMeasurements ? 'Mostrar medidas' : 'Ocultar medidas'}</button>
             <button type="button" onClick={() => setShowHelp(!showHelp)} className="header-quiet-action"><Info className="w-4 h-4"/> Ajuda</button>
             <button type="button" onClick={handleDirectPrint} className="header-quiet-action"><Printer className="w-4 h-4"/> Imprimir</button>
             <button type="button" disabled={isGenerating} onClick={handleExportPDF} className="header-primary-action">{isGenerating ? <RotateCw className="w-4 h-4 animate-spin"/> : <Download className="w-4 h-4"/>}{isGenerating ? 'Gerando...' : 'Exportar PDF'}</button>
@@ -600,7 +602,7 @@ export default function App() {
         </div>
         <section className="workspace-preview-panel">
           <div className="preview-panel-heading no-print"><div><span className="dashboard-eyebrow">DOCUMENTO</span><h3>Prévia da ficha A4</h3><p>Folha completa, em escala proporcional, abaixo dos dados da ordem.</p></div></div>
-          <div className="preview-panel-content">{activeOS ? <div className="preview-viewport"><div className="preview-scaled-page"><OSPreview activeOS={previewOS?.id === activeOS.id ? previewOS : activeOS}/></div></div> : <div className="empty-panel">Nenhuma O.S. ativa.</div>}</div>
+          <div className="preview-panel-content">{activeOS ? <div className="preview-viewport"><div className="preview-scaled-page"><OSPreview activeOS={previewOS?.id === activeOS.id ? previewOS : activeOS} hideMeasurements={hideMeasurements}/></div></div> : <div className="empty-panel">Nenhuma O.S. ativa.</div>}</div>
         </section>
       </main>}
 
