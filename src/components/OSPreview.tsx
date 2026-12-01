@@ -1,4 +1,5 @@
 import React from 'react';
+import { Ruler } from 'lucide-react';
 import { ServiceOrder } from '../types';
 
 interface OSPreviewProps {
@@ -180,9 +181,22 @@ function OSPreview({ activeOS, hideMeasurements = false }: OSPreviewProps) {
   
   
           ) : (
-            <div className="measurement-reference-note mt-3 rounded-lg border-2 border-dashed border-indigo-300 bg-indigo-50 px-5 py-6 text-center">
-              <p className="text-sm font-black uppercase tracking-wide text-indigo-900">Medidas na referência</p>
-              <p className="mt-1 text-xs font-semibold leading-relaxed text-slate-700">Consulte a imagem de referência na prévia do layout desta folha para conferir as medidas. Caso haja mais de um arquivo de referência, confira todos antes de iniciar a produção.</p>
+            <div className="measurement-reference-note mt-3 overflow-hidden rounded-lg border border-amber-300 bg-amber-50 shadow-sm">
+              <div className="flex items-stretch">
+                <div className="flex w-14 shrink-0 items-center justify-center bg-amber-500 text-white">
+                  <Ruler className="h-7 w-7" strokeWidth={2.4} />
+                </div>
+                <div className="min-w-0 flex-1 px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[8px] font-black uppercase tracking-[0.16em] text-amber-800">Atenção · Conferência obrigatória</span>
+                    <span className="rounded bg-amber-200 px-2 py-0.5 text-[7px] font-black uppercase tracking-wider text-amber-900">Antes de produzir</span>
+                  </div>
+                  <p className="mt-1 text-[13px] font-black uppercase leading-tight tracking-wide text-slate-900">Confira as medidas na imagem de referência</p>
+                  <p className="mt-1 text-[10px] font-semibold leading-relaxed text-slate-700">
+                    As dimensões estão indicadas na imagem do layout nesta folha. Se houver mais de um arquivo de referência, confira todos antes de iniciar a produção.
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 
