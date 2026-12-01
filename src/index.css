@@ -2221,3 +2221,15 @@ body { margin: 0; overflow-x: hidden; }
     border:0 !important;
   }
 }
+
+
+/* Garante que a opção Remover medidas também seja respeitada na impressão nativa. */
+@media print {
+  #a4-job-ticket.measurements-hidden .measurement-dimensions-block {
+    display: none !important;
+  }
+  #a4-job-ticket.measurements-hidden .measurement-reference-note {
+    display: block !important;
+    visibility: visible !important;
+  }
+}
