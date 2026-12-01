@@ -183,7 +183,7 @@ function OSPreview({ activeOS, hideMeasurements = false }: OSPreviewProps) {
           ) : (
             <div className="mt-3 rounded-lg border-2 border-dashed border-indigo-300 bg-indigo-50 px-5 py-6 text-center">
               <p className="text-sm font-black uppercase tracking-wide text-indigo-900">Medidas na referência</p>
-              <p className="mt-1 text-xs font-semibold leading-relaxed text-slate-700">Consulte todas as imagens e arquivos de referência anexados a esta ordem para verificar as medidas. Se houver mais de uma referência, confira todas antes de iniciar a produção.</p>
+              <p className="mt-1 text-xs font-semibold leading-relaxed text-slate-700">Consulte a imagem de referência na prévia do layout desta folha para conferir as medidas. Caso haja mais de um arquivo de referência, confira todos antes de iniciar a produção.</p>
             </div>
           )}
 
