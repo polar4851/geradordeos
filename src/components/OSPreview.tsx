@@ -34,7 +34,7 @@ function OSPreview({ activeOS, hideMeasurements = false }: OSPreviewProps) {
       {/* The Printable A4 Container with strict aspect ratio */}
       <div 
         id="a4-job-ticket"
-        className="print-page bg-white rounded-none text-slate-900 relative flex flex-col justify-between border border-slate-350 shadow-lg"
+        className={`print-page bg-white rounded-none text-slate-900 relative flex flex-col justify-between border border-slate-350 shadow-lg ${hideMeasurements ? 'measurements-hidden' : ''}`}
         style={{
           fontFamily: 'Inter, sans-serif',
           boxSizing: 'border-box',
@@ -145,8 +145,7 @@ function OSPreview({ activeOS, hideMeasurements = false }: OSPreviewProps) {
           </div>
 
           {!hideMeasurements ? (
-            {/* Giant Measurements block */}
-            <div className="mt-3 border border-slate-900/20 bg-slate-50/50 rounded-lg p-3">
+            <div className="measurement-dimensions-block mt-3 border border-slate-900/20 bg-slate-50/50 rounded-lg p-3">
               <span className="block text-[8px] font-black text-slate-500 uppercase tracking-widest mb-1.5">
                 📐 MEDIDAS TÉCNICAS E QUANTIDADE (VERIFIQUE ANTES DE CORTAR)
               </span>
@@ -181,7 +180,7 @@ function OSPreview({ activeOS, hideMeasurements = false }: OSPreviewProps) {
   
   
           ) : (
-            <div className="mt-3 rounded-lg border-2 border-dashed border-indigo-300 bg-indigo-50 px-5 py-6 text-center">
+            <div className="measurement-reference-note mt-3 rounded-lg border-2 border-dashed border-indigo-300 bg-indigo-50 px-5 py-6 text-center">
               <p className="text-sm font-black uppercase tracking-wide text-indigo-900">Medidas na referência</p>
               <p className="mt-1 text-xs font-semibold leading-relaxed text-slate-700">Consulte a imagem de referência na prévia do layout desta folha para conferir as medidas. Caso haja mais de um arquivo de referência, confira todos antes de iniciar a produção.</p>
             </div>
