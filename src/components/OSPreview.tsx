@@ -3,9 +3,10 @@ import { ServiceOrder } from '../types';
 
 interface OSPreviewProps {
   activeOS: ServiceOrder;
+  hideMeasurements?: boolean;
 }
 
-function OSPreview({ activeOS }: OSPreviewProps) {
+function OSPreview({ activeOS, hideMeasurements = false }: OSPreviewProps) {
   const areaUnitaria = activeOS.largura * activeOS.altura;
   const areaTotal = areaUnitaria * activeOS.quantidade;
 
@@ -143,39 +144,48 @@ function OSPreview({ activeOS }: OSPreviewProps) {
             </div>
           </div>
 
-          {/* Giant Measurements block */}
-          <div className="mt-3 border border-slate-900/20 bg-slate-50/50 rounded-lg p-3">
-            <span className="block text-[8px] font-black text-slate-500 uppercase tracking-widest mb-1.5">
-              📐 MEDIDAS TÉCNICAS E QUANTIDADE (VERIFIQUE ANTES DE CORTAR)
-            </span>
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="bg-white border border-slate-200 rounded p-2 text-center shadow-sm">
-                <span className="block text-[8px] text-slate-400 font-bold uppercase tracking-wider">LARGURA (LARG)</span>
-                <span className="font-mono text-xl font-black text-slate-950 block mt-0.5">
-                  {activeOS.largura.toFixed(2)} <span className="text-xs font-semibold text-slate-500">m</span>
-                </span>
-                <span className="block text-[9px] text-slate-400">({(activeOS.largura * 100).toFixed(0)} cm)</span>
-              </div>
-              
-              <div className="bg-white border border-slate-200 rounded p-2 text-center shadow-sm">
-                <span className="block text-[8px] text-slate-400 font-bold uppercase tracking-wider">ALTURA (ALT)</span>
-                <span className="font-mono text-xl font-black text-slate-950 block mt-0.5">
-                  {activeOS.altura.toFixed(2)} <span className="text-xs font-semibold text-slate-500">m</span>
-                </span>
-                <span className="block text-[9px] text-slate-400">({(activeOS.altura * 100).toFixed(0)} cm)</span>
-              </div>
-
-              <div className="bg-emerald-950 text-white rounded p-2.5 text-center shadow-sm flex flex-col justify-center">
-                <span className="block text-[8px] text-emerald-400 font-black uppercase tracking-widest">QUANTIDADE</span>
-                <span className="font-mono text-2xl font-black text-white leading-none block my-1">
-                  {activeOS.quantidade} <span className="text-[11px] font-semibold">UN</span>
-                </span>
-                <span className="text-[8px] text-slate-300 font-mono">
-                  M² Total: {areaTotal.toFixed(2)} m²
-                </span>
+          {!hideMeasurements ? (
+            {/* Giant Measurements block */}
+            <div className="mt-3 border border-slate-900/20 bg-slate-50/50 rounded-lg p-3">
+              <span className="block text-[8px] font-black text-slate-500 uppercase tracking-widest mb-1.5">
+                📐 MEDIDAS TÉCNICAS E QUANTIDADE (VERIFIQUE ANTES DE CORTAR)
+              </span>
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="bg-white border border-slate-200 rounded p-2 text-center shadow-sm">
+                  <span className="block text-[8px] text-slate-400 font-bold uppercase tracking-wider">LARGURA (LARG)</span>
+                  <span className="font-mono text-xl font-black text-slate-950 block mt-0.5">
+                    {activeOS.largura.toFixed(2)} <span className="text-xs font-semibold text-slate-500">m</span>
+                  </span>
+                  <span className="block text-[9px] text-slate-400">({(activeOS.largura * 100).toFixed(0)} cm)</span>
+                </div>
+                
+                <div className="bg-white border border-slate-200 rounded p-2 text-center shadow-sm">
+                  <span className="block text-[8px] text-slate-400 font-bold uppercase tracking-wider">ALTURA (ALT)</span>
+                  <span className="font-mono text-xl font-black text-slate-950 block mt-0.5">
+                    {activeOS.altura.toFixed(2)} <span className="text-xs font-semibold text-slate-500">m</span>
+                  </span>
+                  <span className="block text-[9px] text-slate-400">({(activeOS.altura * 100).toFixed(0)} cm)</span>
+                </div>
+  
+                <div className="bg-emerald-950 text-white rounded p-2.5 text-center shadow-sm flex flex-col justify-center">
+                  <span className="block text-[8px] text-emerald-400 font-black uppercase tracking-widest">QUANTIDADE</span>
+                  <span className="font-mono text-2xl font-black text-white leading-none block my-1">
+                    {activeOS.quantidade} <span className="text-[11px] font-semibold">UN</span>
+                  </span>
+                  <span className="text-[8px] text-slate-300 font-mono">
+                    M² Total: {areaTotal.toFixed(2)} m²
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
+  
+  
+          ) : (
+            <div className="mt-3 rounded-lg border-2 border-dashed border-indigo-300 bg-indigo-50 px-5 py-6 text-center">
+              <p className="text-sm font-black uppercase tracking-wide text-indigo-900">Medidas na referência</p>
+              <p className="mt-1 text-xs font-semibold leading-relaxed text-slate-700">Consulte todas as imagens e arquivos de referência anexados a esta ordem para verificar as medidas. Se houver mais de uma referência, confira todas antes de iniciar a produção.</p>
+            </div>
+          )}
 
           {/* Large Artwork Screen Preview Box */}
           <div className="mt-3 flex-1 flex flex-col min-h-0">
