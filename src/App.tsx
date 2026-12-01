@@ -368,15 +368,19 @@ export default function App() {
   // A impressão nativa também ignora o tema visual da aplicação.
   const handleDirectPrint = () => {
     const appShell = document.querySelector('.app-shell');
+    const sheet = document.getElementById('a4-job-ticket');
     const wasDark = appShell?.classList.contains('dark') ?? false;
     appShell?.classList.remove('dark');
+
+    // Sincroniza o estado atual do botão diretamente na folha que será impressa.
+    sheet?.classList.toggle('measurements-hidden', hideMeasurements);
 
     const restoreTheme = () => {
       if (wasDark) appShell?.classList.add('dark');
       window.removeEventListener('afterprint', restoreTheme);
     };
     window.addEventListener('afterprint', restoreTheme);
-    window.print();
+    window.requestAnimationFrame(() => window.print());
   };
 
   if (SHOW_LOCK_SCREEN) {
