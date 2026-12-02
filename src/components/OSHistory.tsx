@@ -127,7 +127,7 @@ function OSHistory({
                       {order.material}
                     </span>
                     <span className={isActive ? 'text-slate-300 font-mono' : 'text-slate-500 font-mono'}>
-                      {order.largura.toFixed(2)}×{order.altura.toFixed(2)}m
+                      {order.largura.toFixed(2)}×{order.altura.toFixed(2)}cm
                     </span>
                   </div>
 
