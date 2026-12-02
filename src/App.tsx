@@ -34,8 +34,8 @@ const DEFAULT_ORDERS: ServiceOrder[] = [
     vendedor: '',
     designer: '',
     material: 'Adesivo',
-    largura: 1.00,
-    altura: 1.00,
+    largura: 100,
+    altura: 100,
     quantidade: 1,
     detalhes: {
       recorte: 'Sem Recorte',
@@ -108,6 +108,14 @@ export default function App() {
       try {
         const parsed = JSON.parse(stored) as ServiceOrder[];
         if (parsed.length > 0) {
+          const cmMigrationKey = 'traco-os-measurements-cm-v2';
+          if (localStorage.getItem(cmMigrationKey) !== 'true') {
+            parsed.forEach((order) => {
+              order.largura = Number(order.largura || 0) * 100;
+              order.altura = Number(order.altura || 0) * 100;
+            });
+            localStorage.setItem(cmMigrationKey, 'true');
+          }
           setOrders(parsed);
           const savedId = localStorage.getItem('traco-os-active-id');
           setActiveOSId(parsed.some((order) => order.id === savedId) ? savedId! : parsed[0].id);
@@ -194,7 +202,7 @@ export default function App() {
 
 
   const handleExportBackup = () => {
-    const payload = { app: 'Traço OS', version: 1, exportedAt: new Date().toISOString(), orders };
+    const payload = { app: 'Traço OS', version: 2, exportedAt: new Date().toISOString(), orders };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -210,8 +218,13 @@ export default function App() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        const imported = Array.isArray(parsed) ? parsed : parsed.orders;
-        if (!Array.isArray(imported) || imported.length === 0 || imported.some((item: any) => !item || typeof item.id !== 'string' || typeof item.osNumber !== 'string' || typeof item.clienteNome !== 'string' || typeof item.material !== 'string')) throw new Error('Formato inválido');
+        const importedRaw = Array.isArray(parsed) ? parsed : parsed.orders;
+        const backupVersion = Array.isArray(parsed) ? 1 : Number(parsed.version || 1);
+        if (!Array.isArray(importedRaw) || importedRaw.length === 0 || importedRaw.some((item: any) => !item || typeof item.id !== 'string' || typeof item.osNumber !== 'string' || typeof item.clienteNome !== 'string' || typeof item.material !== 'string')) throw new Error('Formato inválido');
+        const imported = importedRaw.map((item: ServiceOrder) => backupVersion < 2
+          ? { ...item, largura: Number(item.largura || 0) * 100, altura: Number(item.altura || 0) * 100 }
+          : item
+        );
         if (!window.confirm('Importar ' + imported.length + ' ordem(ns)? Os dados atuais deste navegador serão substituídos.')) return;
         setOrders(imported); setActiveOSId(imported[0]?.id || '');
         localStorage.setItem('visual_comm_os_list', JSON.stringify(imported)); setStorageError(false);
@@ -280,8 +293,8 @@ export default function App() {
       designer: currentOS?.designer || '',
       impressor: currentOS?.impressor || '',
       material: 'Adesivo',
-      largura: 1.0,
-      altura: 1.0,
+      largura: 100,
+      altura: 100,
       quantidade: 1,
       detalhes: {
         recorte: 'Sem Recorte',
