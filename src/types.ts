@@ -22,8 +22,8 @@ export interface ServiceOrder {
   
   // Especificação do Material
   material: MaterialType;
-  largura: number;        // em metros (ex: 1.20)
-  altura: number;         // em metros (ex: 0.80)
+  largura: number;        // em centímetros (ex: 120)
+  altura: number;         // em centímetros (ex: 80)
   quantidade: number;     // unidades a produzir
   
   // Customizações detalhadas conforme o tipo
