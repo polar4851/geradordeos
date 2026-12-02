@@ -8,7 +8,7 @@ interface OSPreviewProps {
 }
 
 function OSPreview({ activeOS, hideMeasurements = false }: OSPreviewProps) {
-  const areaUnitaria = activeOS.largura * activeOS.altura;
+  const areaUnitaria = (activeOS.largura * activeOS.altura) / 10000;
   const areaTotal = areaUnitaria * activeOS.quantidade;
 
   // Format date helper from ISO string to visual format (DD/MM/AAAA)
@@ -154,17 +154,15 @@ function OSPreview({ activeOS, hideMeasurements = false }: OSPreviewProps) {
                 <div className="bg-white border border-slate-200 rounded p-2 text-center shadow-sm">
                   <span className="block text-[8px] text-slate-400 font-bold uppercase tracking-wider">LARGURA (LARG)</span>
                   <span className="font-mono text-xl font-black text-slate-950 block mt-0.5">
-                    {activeOS.largura.toFixed(2)} <span className="text-xs font-semibold text-slate-500">m</span>
+                    {activeOS.largura.toFixed(2)} <span className="text-xs font-semibold text-slate-500">cm</span>
                   </span>
-                  <span className="block text-[9px] text-slate-400">({(activeOS.largura * 100).toFixed(0)} cm)</span>
                 </div>
                 
                 <div className="bg-white border border-slate-200 rounded p-2 text-center shadow-sm">
                   <span className="block text-[8px] text-slate-400 font-bold uppercase tracking-wider">ALTURA (ALT)</span>
                   <span className="font-mono text-xl font-black text-slate-950 block mt-0.5">
-                    {activeOS.altura.toFixed(2)} <span className="text-xs font-semibold text-slate-500">m</span>
+                    {activeOS.altura.toFixed(2)} <span className="text-xs font-semibold text-slate-500">cm</span>
                   </span>
-                  <span className="block text-[9px] text-slate-400">({(activeOS.altura * 100).toFixed(0)} cm)</span>
                 </div>
   
                 <div className="bg-emerald-950 text-white rounded p-2.5 text-center shadow-sm flex flex-col justify-center">
