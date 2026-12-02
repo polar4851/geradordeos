@@ -15,7 +15,7 @@ import {
   HelpCircle,
   Copy,
   FolderOpen,
-  Info, Save, Upload, Instagram, MessageCircle, Layers, CheckCircle2, Clock3, PenTool, ShieldCheck, ChevronRight, Moon, Sun, BookOpen, ArrowLeft, Database, ClipboardList, PrinterCheck
+  Info, Save, Upload, Instagram, MessageCircle, Layers, CheckCircle2, Clock3, PenTool, ShieldCheck, ChevronRight, Moon, Sun, BookOpen, ArrowLeft, Database, ClipboardList, PrinterCheck, Code2
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { toPng } from 'html-to-image';
@@ -576,9 +576,35 @@ export default function App() {
             <p className="mt-2 text-sm leading-6 about-muted">Interface construída com React, TypeScript, Tailwind CSS e Vite. Os dados de ordens são mantidos no localStorage do navegador. Isso significa que não há sincronização automática entre computadores: mantenha backups atualizados para evitar perda de informações.</p>
           </section>
 
-          <section className="about-credit-callout mt-8">
-            <div><p className="about-eyebrow">QUEM FEZ ACONTECER</p><h3 className="mt-1 text-2xl font-black">Desenvolvido por Warleandro Nascimento.</h3><p className="mt-2 text-sm about-muted">A autoria e os contatos continuam disponíveis no rodapé do sistema.</p></div>
-            <div className="text-4xl" aria-hidden="true">✦</div>
+          <section className="creator-credit mt-8" aria-labelledby="creator-credit-title">
+            <div className="creator-credit-main">
+              <div className="creator-credit-topline">
+                <span>CRIAÇÃO E DESENVOLVIMENTO</span>
+                <span className="creator-credit-code">TRAÇO OS <i /> 2026</span>
+              </div>
+              <div className="creator-credit-identity">
+                <div className="creator-credit-monogram" aria-hidden="true">WN</div>
+                <div className="min-w-0">
+                  <p className="creator-credit-role">CRIADOR DO PROJETO</p>
+                  <h3 id="creator-credit-title">Warleandro <span>Nascimento.</span></h3>
+                  <p className="creator-credit-description">Idealização do Traço OS, concepção da ferramenta, design da interface e desenvolvimento do sistema.</p>
+                </div>
+              </div>
+              <div className="creator-credit-divider" />
+              <div className="creator-credit-work">
+                <div><span>01</span><strong>Concepção</strong><small>Ideia, estrutura e fluxo de trabalho</small></div>
+                <div><span>02</span><strong>Design</strong><small>Interface e experiência de uso</small></div>
+                <div><span>03</span><strong>Desenvolvimento</strong><small>Implementação do sistema</small></div>
+              </div>
+            </div>
+            <aside className="creator-credit-contact">
+              <p className="creator-credit-contact-kicker">CONTATO & OUTROS TRABALHOS</p>
+              <h4>Vamos conversar?</h4>
+              <p className="creator-credit-contact-copy">Acompanhe o trabalho do criador ou entre em contato para trocar uma ideia sobre o projeto.</p>
+              <a href="https://instagram.com/warleandro._" target="_blank" rel="noreferrer"><Instagram /> <span>Instagram</span><b>@warleandro._</b></a>
+              <a href="https://wa.me/5563999318046" target="_blank" rel="noreferrer"><MessageCircle /> <span>WhatsApp</span><b>Enviar mensagem</b></a>
+              <a href="https://github.com/polar4851/geradordeos" target="_blank" rel="noreferrer"><Code2 /> <span>GitHub</span><b>Ver o projeto</b></a>
+            </aside>
           </section>
         </main>
       )}
@@ -623,9 +649,16 @@ export default function App() {
         </div>
       </footer>
 
-      <footer className="no-print bg-white border-t border-slate-200 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-        <div className="text-center sm:text-left"><p className="font-semibold text-slate-700">Desenvolvido por <span className="text-indigo-600">Warleandro Nascimento</span></p><p className="text-[11px] mt-0.5">Traço OS · Gestão de ordens para comunicação visual</p></div>
-        <div className="flex items-center gap-4"><a href="https://instagram.com/warleandro._" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-indigo-600 transition"><Instagram className="w-4 h-4" /> @warleandro._</a><a href="https://wa.me/5563999318046" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-emerald-600 transition"><MessageCircle className="w-4 h-4" /> WhatsApp</a></div>
+      <footer className="creator-footer no-print">
+        <div className="creator-footer-brand">
+          <span className="creator-footer-monogram">WN</span>
+          <div><span className="creator-footer-label">CRIADO E DESENVOLVIDO POR</span><strong>Warleandro Nascimento</strong><small>Traço OS · Gestão de produção visual</small></div>
+        </div>
+        <div className="creator-footer-links">
+          <a href="https://instagram.com/warleandro._" target="_blank" rel="noreferrer"><Instagram /> Instagram</a>
+          <a href="https://wa.me/5563999318046" target="_blank" rel="noreferrer"><MessageCircle /> WhatsApp</a>
+          <button type="button" onClick={() => setActiveTab('about')}>Sobre o criador <ChevronRight /></button>
+        </div>
       </footer>
     </div>
   );
