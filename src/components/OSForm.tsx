@@ -112,15 +112,15 @@ export default function OSForm({ activeOS, onChange }: OSFormProps) {
 
   // Specific preset buttons for speed input
   const presets = [
-    { label: 'A4 (21x30 cm)', w: 0.21, h: 0.30 },
-    { label: 'Placa 1x1m', w: 1.0, h: 1.0 },
-    { label: 'Chapa PVC Inteira', w: 1.22, h: 2.44 },
-    { label: 'Lona Padrão 2x1m', w: 2.0, h: 1.0 },
-    { label: 'Traseira Veículo', w: 1.30, h: 0.85 },
+    { label: 'A4 (21x30 cm)', w: 21, h: 30 },
+    { label: 'Placa 1x1m', w: 100, h: 100 },
+    { label: 'Chapa PVC Inteira', w: 122, h: 244 },
+    { label: 'Lona Padrão 2x1m', w: 200, h: 100 },
+    { label: 'Traseira Veículo', w: 130, h: 85 },
   ];
 
   // Auto calculate total area for instant live designer feedback
-  const areaUnitaria = activeOS.largura * activeOS.altura;
+  const areaUnitaria = (activeOS.largura * activeOS.altura) / 10000;
   const areaTotal = areaUnitaria * activeOS.quantidade;
 
   return (
@@ -306,39 +306,39 @@ export default function OSForm({ activeOS, onChange }: OSFormProps) {
         <div className="grid grid-cols-3 gap-4">
           <div>
             <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1 flex justify-between">
-              <span>Largura (m)</span>
+              <span>Largura (cm)</span>
               <span className="text-[10px] text-slate-400 font-mono">LARG</span>
             </label>
             <div className="relative">
               <input 
                 type="number" 
-                step="0.01"
-                min="0.01"
+                step="0.1"
+                min="0.1"
                 value={activeOS.largura || ''}
                 onChange={(e) => updateField('largura', parseFloat(e.target.value) || 0)}
                 className="w-full text-xs font-mono font-bold bg-slate-50 hover:bg-slate-100/50 border border-slate-200 focus:border-emerald-500 rounded-lg pl-3 pr-8 py-2 text-slate-900 transition focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 placeholder="0.00"
               />
-              <span className="absolute right-3 top-2.5 text-xs text-slate-500 font-bold font-mono">m</span>
+              <span className="absolute right-3 top-2.5 text-xs text-slate-500 font-bold font-mono">cm</span>
             </div>
           </div>
 
           <div>
             <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1 flex justify-between">
-              <span>Altura (m)</span>
+              <span>Altura (cm)</span>
               <span className="text-[10px] text-slate-400 font-mono">ALT</span>
             </label>
             <div className="relative">
               <input 
                 type="number" 
-                step="0.01"
-                min="0.01"
+                step="0.1"
+                min="0.1"
                 value={activeOS.altura || ''}
                 onChange={(e) => updateField('altura', parseFloat(e.target.value) || 0)}
                 className="w-full text-xs font-mono font-bold bg-slate-50 hover:bg-slate-100/50 border border-slate-200 focus:border-emerald-500 rounded-lg pl-3 pr-8 py-2 text-slate-900 transition focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 placeholder="0.00"
               />
-              <span className="absolute right-3 top-2.5 text-xs text-slate-500 font-bold font-mono">m</span>
+              <span className="absolute right-3 top-2.5 text-xs text-slate-500 font-bold font-mono">cm</span>
             </div>
           </div>
 
@@ -360,7 +360,7 @@ export default function OSForm({ activeOS, onChange }: OSFormProps) {
           <div className="space-y-0.5">
             <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Área do Item Único</span>
             <span className="text-[13px] font-mono font-bold text-slate-800">
-              {activeOS.largura}m × {activeOS.altura}m = {areaUnitaria.toFixed(3)} m²
+              {activeOS.largura} cm × {activeOS.altura} cm = {areaUnitaria.toFixed(3)} m²
             </span>
           </div>
           <div className="text-right border-l border-slate-200 pl-4">
