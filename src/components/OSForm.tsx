@@ -122,6 +122,7 @@ export default function OSForm({ activeOS, onChange }: OSFormProps) {
   // Auto calculate total area for instant live designer feedback
   const areaUnitaria = (activeOS.largura * activeOS.altura) / 10000;
   const areaTotal = areaUnitaria * activeOS.quantidade;
+  const valorTotal = areaTotal * (activeOS.valorMetroQuadrado || 0);
 
   return (
     <div className="os-form space-y-6">
@@ -303,7 +304,7 @@ export default function OSForm({ activeOS, onChange }: OSFormProps) {
           Dimensões & Quantidade de Produção
         </h3>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div>
             <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1 flex justify-between">
               <span>Largura (cm)</span>
@@ -353,10 +354,26 @@ export default function OSForm({ activeOS, onChange }: OSFormProps) {
               placeholder="1"
             />
           </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Valor do m² (R$)</label>
+            <div className="relative">
+              <span className="absolute left-3 top-2.5 text-xs text-slate-500 font-bold">R$</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={activeOS.valorMetroQuadrado ?? ''}
+                onChange={(e) => updateField('valorMetroQuadrado', Math.max(0, parseFloat(e.target.value) || 0))}
+                className="w-full text-xs font-mono font-bold bg-slate-50 hover:bg-slate-100/50 border border-slate-200 focus:border-emerald-500 rounded-lg pl-9 pr-3 py-2 text-slate-900 transition focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                placeholder="0,00"
+              />
+            </div>
+          </div>
         </div>
 
         {/* Dynamic calculation banner */}
-        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 flex justify-between items-center text-slate-700">
+        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-slate-700">
           <div className="space-y-0.5">
             <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Área do Item Único</span>
             <span className="text-[13px] font-mono font-bold text-slate-800">
@@ -367,6 +384,15 @@ export default function OSForm({ activeOS, onChange }: OSFormProps) {
             <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Área Total ({activeOS.quantidade} un)</span>
             <span className="text-[15px] font-mono font-extrabold text-indigo-700">
               {areaTotal.toFixed(2)} m²
+            </span>
+          </div>
+          <div className="sm:border-l border-slate-200 sm:pl-4 sm:text-right">
+            <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Valor total a cobrar</span>
+            <span className="text-[15px] font-mono font-extrabold text-emerald-700">
+              {valorTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+            </span>
+            <span className="block text-[9px] text-slate-400">
+              {areaTotal.toFixed(2)} m² × {Number(activeOS.valorMetroQuadrado || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}/m²
             </span>
           </div>
         </div>
