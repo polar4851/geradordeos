@@ -25,6 +25,7 @@ export interface ServiceOrder {
   largura: number;        // em centímetros (ex: 120)
   altura: number;         // em centímetros (ex: 80)
   quantidade: number;     // unidades a produzir
+  valorMetroQuadrado?: number; // preço cobrado por metro quadrado
   
   // Customizações detalhadas conforme o tipo
   detalhes: OSDetails;
