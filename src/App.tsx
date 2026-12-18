@@ -52,6 +52,64 @@ const DEFAULT_ORDERS: ServiceOrder[] = [
   }
 ];
 
+
+const DB_NAME = 'traco-os-storage';
+const DB_STORE = 'app-data';
+
+function openAppDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(DB_STORE)) {
+        request.result.createObjectStore(DB_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function readOrdersFromDB(): Promise<ServiceOrder[] | null> {
+  const db = await openAppDB();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get('orders');
+    request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : null);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => { db.close(); resolve(Array.isArray(request.result) ? request.result : null); };
+  });
+}
+
+async function writeOrdersToDB(orders: ServiceOrder[]): Promise<void> {
+  const db = await openAppDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).put(orders, 'orders');
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+    tx.onabort = () => { db.close(); reject(tx.error); };
+  });
+}
+
+async function compressImageFile(file: File, maxSide = 1800, quality = 0.82): Promise<string> {
+  const source = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Não foi possível ler a imagem.')); };
+    img.src = url;
+  });
+  const scale = Math.min(1, maxSide / Math.max(source.naturalWidth, source.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(source.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(source.naturalHeight * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Não foi possível processar a imagem.');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
 const SHOW_LOCK_SCREEN = false;
 
 export default function App() {
@@ -101,13 +159,19 @@ export default function App() {
   }, [activeTab]);
 
 
-  // 1. Load data from localStorage on startup
+  // 1. Load orders from IndexedDB, migrating existing localStorage data once.
   useEffect(() => {
-    const stored = localStorage.getItem('visual_comm_os_list');
-    if (stored) {
+    let cancelled = false;
+    (async () => {
       try {
-        const parsed = JSON.parse(stored) as ServiceOrder[];
-        if (parsed.length > 0) {
+        let parsed = await readOrdersFromDB();
+        if (!parsed) {
+          const stored = localStorage.getItem('visual_comm_os_list');
+          parsed = stored ? JSON.parse(stored) as ServiceOrder[] : null;
+          if (parsed?.length) await writeOrdersToDB(parsed);
+        }
+        if (cancelled) return;
+        if (parsed?.length) {
           const cmMigrationKey = 'traco-os-measurements-cm-v2';
           if (localStorage.getItem(cmMigrationKey) !== 'true') {
             parsed.forEach((order) => {
@@ -115,6 +179,7 @@ export default function App() {
               order.altura = Number(order.altura || 0) * 100;
             });
             localStorage.setItem(cmMigrationKey, 'true');
+            await writeOrdersToDB(parsed);
           }
           setOrders(parsed);
           const savedId = localStorage.getItem('traco-os-active-id');
@@ -123,26 +188,27 @@ export default function App() {
           setOrders(DEFAULT_ORDERS);
           setActiveOSId(DEFAULT_ORDERS[0].id);
         }
-      } catch (e) {
-        console.error('Falha ao restaurar do localStorage', e);
-        setOrders(DEFAULT_ORDERS);
-        setActiveOSId(DEFAULT_ORDERS[0].id);
+      } catch (error) {
+        console.error('Falha ao restaurar os dados:', error);
+        if (!cancelled) {
+          setOrders(DEFAULT_ORDERS);
+          setActiveOSId(DEFAULT_ORDERS[0].id);
+          setStorageError(true);
+        }
       }
-    } else {
-      setOrders(DEFAULT_ORDERS);
-      setActiveOSId(DEFAULT_ORDERS[0].id);
-    }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
-  // 2. Persist after a short pause, avoiding JSON serialization on every keystroke.
+  // 2. Persist orders in IndexedDB (supports much larger image data than localStorage).
   useEffect(() => {
     if (orders.length === 0) return;
-    const timeoutId = window.setTimeout(() => {
+    const timeoutId = window.setTimeout(async () => {
       try {
-        localStorage.setItem('visual_comm_os_list', JSON.stringify(orders));
+        await writeOrdersToDB(orders);
         setStorageError(false);
       } catch (error) {
-        console.error('Falha ao salvar', error);
+        console.error('Falha ao salvar ordens no IndexedDB:', error);
         setStorageError(true);
       }
     }, 350);
@@ -169,20 +235,16 @@ export default function App() {
           const file = item.getAsFile();
           if (file) {
             imageFound = true;
-            const reader = new FileReader();
-            reader.onload = (event) => {
-              if (event.target?.result) {
-                // Update active O.S. with pasted image
-                setOrders((prev) => 
-                  prev.map((ord) => 
-                    ord.id === activeOSId 
-                      ? { ...ord, pastedImage: event.target.result as string } 
-                      : ord
-                  )
-                );
-              }
-            };
-            reader.readAsDataURL(file);
+            compressImageFile(file).then((compressedImage) => {
+              setOrders((prev) =>
+                prev.map((ord) =>
+                  ord.id === activeOSId ? { ...ord, pastedImage: compressedImage } : ord
+                )
+              );
+            }).catch((error) => {
+              console.error('Falha ao processar imagem colada:', error);
+              alert('Não foi possível processar esta imagem. Tente uma imagem menor.');
+            });
             break;
           }
         }
@@ -215,22 +277,52 @@ export default function App() {
     const file = event.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        const importedRaw = Array.isArray(parsed) ? parsed : parsed.orders;
-        const backupVersion = Array.isArray(parsed) ? 1 : Number(parsed.version || 1);
-        if (!Array.isArray(importedRaw) || importedRaw.length === 0 || importedRaw.some((item: any) => !item || typeof item.id !== 'string' || typeof item.osNumber !== 'string' || typeof item.clienteNome !== 'string' || typeof item.material !== 'string')) throw new Error('Formato inválido');
-        const imported = importedRaw.map((item: ServiceOrder) => backupVersion < 2
-          ? { ...item, largura: Number(item.largura || 0) * 100, altura: Number(item.altura || 0) * 100 }
-          : item
-        );
+        const importedRaw = Array.isArray(parsed) ? parsed : (parsed.orders || parsed.data?.orders || parsed.data);
+        const backupVersion = Array.isArray(parsed) ? 1 : Number(parsed.version || parsed.appVersion || 2);
+        if (!Array.isArray(importedRaw) || importedRaw.length === 0) throw new Error('O JSON não contém uma lista de ordens.');
+        const imported = importedRaw.map((item: any, index: number) => {
+          if (!item || typeof item !== 'object') throw new Error('Ordem inválida.');
+          const normalized: ServiceOrder = {
+            ...DEFAULT_ORDERS[0],
+            ...item,
+            id: typeof item.id === 'string' && item.id ? item.id : `os-importada-${index}-${Date.now()}`,
+            osNumber: typeof item.osNumber === 'string' ? item.osNumber : `OS-${1001 + index}`,
+            dataEmissao: item.dataEmissao || new Date().toISOString().slice(0, 10),
+            dataEntrega: item.dataEntrega || new Date().toISOString().slice(0, 10),
+            clienteNome: typeof item.clienteNome === 'string' ? item.clienteNome : '',
+            clienteContato: typeof item.clienteContato === 'string' ? item.clienteContato : '',
+            vendedor: typeof item.vendedor === 'string' ? item.vendedor : '',
+            designer: typeof item.designer === 'string' ? item.designer : '',
+            material: item.material || 'Adesivo',
+            largura: Number(item.largura || 0) * (backupVersion < 2 ? 100 : 1),
+            altura: Number(item.altura || 0) * (backupVersion < 2 ? 100 : 1),
+            quantidade: Number(item.quantidade || 1),
+            detalhes: item.detalhes && typeof item.detalhes === 'object' ? item.detalhes : {},
+            observacoes: typeof item.observacoes === 'string' ? item.observacoes : '',
+            pastedImage: typeof item.pastedImage === 'string' ? item.pastedImage : null,
+            imageFit: item.imageFit === 'cover' ? 'cover' : 'contain',
+            imageRotation: Number(item.imageRotation || 0),
+            companyName: typeof item.companyName === 'string' ? item.companyName : 'Sua empresa',
+            companyPhone: item.companyPhone || '',
+            status: ['rascunho', 'producao', 'concluido'].includes(item.status) ? item.status : 'rascunho'
+          };
+          return normalized;
+        });
         if (!window.confirm('Importar ' + imported.length + ' ordem(ns)? Os dados atuais deste navegador serão substituídos.')) return;
-        setOrders(imported); setActiveOSId(imported[0]?.id || '');
-        localStorage.setItem('visual_comm_os_list', JSON.stringify(imported)); setStorageError(false);
+        await writeOrdersToDB(imported);
+        setOrders(imported);
+        setActiveOSId(imported[0].id);
+        setStorageError(false);
         alert('Backup importado com sucesso.');
-      } catch (error) { alert('Não foi possível importar. Selecione um backup JSON válido deste sistema.'); }
-      finally { event.target.value = ''; }
+      } catch (error) {
+        console.error('Erro ao importar backup:', error);
+        alert('Não foi possível importar este JSON. Verifique se o arquivo é um backup válido e se há espaço disponível no dispositivo.');
+      } finally {
+        event.target.value = '';
+      }
     };
     reader.readAsText(file);
   };
