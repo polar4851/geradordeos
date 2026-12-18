@@ -54,19 +54,34 @@ export default function OSForm({ activeOS, onChange }: OSFormProps) {
     }
   };
 
-  // Process a selected or dropped file to base64
-  const processFile = (file: File) => {
+  // Resize and compress images before storing them in the order.
+  const processFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
       alert('Por favor, selecione apenas arquivos de imagem.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (event.target?.result) {
-        updateField('pastedImage', event.target.result as string);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Imagem inválida')); };
+        img.src = url;
+      });
+      const scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas indisponível');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      updateField('pastedImage', canvas.toDataURL('image/jpeg', 0.82));
+    } catch (error) {
+      console.error('Falha ao processar imagem:', error);
+      alert('Não foi possível processar esta imagem. Tente outro arquivo.');
+    }
   };
 
   // Clean the currently held screenshot
