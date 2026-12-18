@@ -53,40 +53,10 @@ const DEFAULT_ORDERS: ServiceOrder[] = [
 ];
 
 
-const DB_NAME = 'traco-os-storage';
-const DB_STORE = 'app-data';
-
-function openAppDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(DB_STORE)) {
-        request.result.createObjectStore(DB_STORE);
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-async function readOrdersFromDB(): Promise<ServiceOrder[] | null> {
-  const db = await openAppDB();
-  return new Promise((resolve, reject) => {
-    const request = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get('orders');
-    request.onsuccess = () => { db.close(); resolve(Array.isArray(request.result) ? request.result : null); };
-    request.onerror = () => { db.close(); reject(request.error); };
-  });
-}
-
-async function writeOrdersToDB(orders: ServiceOrder[]): Promise<void> {
-  const db = await openAppDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(DB_STORE, 'readwrite');
-    tx.objectStore(DB_STORE).put(orders, 'orders');
-    tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = () => { db.close(); reject(tx.error); };
-    tx.onabort = () => { db.close(); reject(tx.error); };
-  });
+async function chooseDataFile() { return window.tracoOS.selectDataFile(); }
+async function readDataFile(path: string) { return window.tracoOS.readDataFile(path); }
+async function writeDataFile(path: string, orders: ServiceOrder[]) {
+  await window.tracoOS.writeDataFile(path, { app: 'Traço OS', version: 2, updatedAt: new Date().toISOString(), orders });
 }
 
 async function compressImageFile(file: File, maxSide = 1800, quality = 0.82): Promise<string> {
@@ -119,6 +89,8 @@ export default function App() {
   const [hideMeasurements, setHideMeasurements] = useState<boolean>(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [storageError, setStorageError] = useState(false);
+  const [dataFilePath, setDataFilePath] = useState('');
+  const [dataReady, setDataReady] = useState(false);
   const [darkMode, setDarkMode] = useState<boolean>(() => localStorage.getItem('traco-os-theme') === 'dark');
   const [activeTab, setActiveTab] = useState<'home' | 'workspace' | 'about'>(() => {
     const saved = localStorage.getItem('traco-os-active-tab');
@@ -158,61 +130,62 @@ export default function App() {
   }, [activeTab]);
 
 
-  // 1. Load orders from IndexedDB, migrating existing localStorage data once.
+  // O arquivo JSON selecionado é a fonte central dos dados da produção.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        let parsed = await readOrdersFromDB();
-        if (!parsed) {
-          const stored = localStorage.getItem('visual_comm_os_list');
-          parsed = stored ? JSON.parse(stored) as ServiceOrder[] : null;
-          if (parsed?.length) await writeOrdersToDB(parsed);
+        let path = await window.tracoOS.getDataFilePath();
+        if (!path) {
+          const selected = await chooseDataFile();
+          if (!selected || cancelled) return;
+          path = selected.path;
+          setDataFilePath(path);
+          setOrders(selected.orders.length ? selected.orders : DEFAULT_ORDERS);
+          setActiveOSId(selected.orders.length ? selected.orders[0].id : DEFAULT_ORDERS[0].id);
+          setDataReady(true);
+          return;
         }
+        const loaded = await readDataFile(path);
         if (cancelled) return;
-        if (parsed?.length) {
-          const cmMigrationKey = 'traco-os-measurements-cm-v2';
-          if (localStorage.getItem(cmMigrationKey) !== 'true') {
-            parsed.forEach((order) => {
-              order.largura = Number(order.largura || 0) * 100;
-              order.altura = Number(order.altura || 0) * 100;
-            });
-            localStorage.setItem(cmMigrationKey, 'true');
-            await writeOrdersToDB(parsed);
-          }
-          setOrders(parsed);
-          const savedId = localStorage.getItem('traco-os-active-id');
-          setActiveOSId(parsed.some((order) => order.id === savedId) ? savedId! : parsed[0].id);
-        } else {
-          setOrders(DEFAULT_ORDERS);
-          setActiveOSId(DEFAULT_ORDERS[0].id);
-        }
+        setDataFilePath(path);
+        setOrders(loaded.length ? loaded : DEFAULT_ORDERS);
+        setActiveOSId(loaded.length ? loaded[0].id : DEFAULT_ORDERS[0].id);
+        setDataReady(true);
+        setStorageError(false);
       } catch (error) {
-        console.error('Falha ao restaurar os dados:', error);
-        if (!cancelled) {
-          setOrders(DEFAULT_ORDERS);
-          setActiveOSId(DEFAULT_ORDERS[0].id);
-          setStorageError(true);
-        }
+        console.error('Falha ao abrir o arquivo de produção:', error);
+        if (!cancelled) setStorageError(true);
       }
     })();
     return () => { cancelled = true; };
   }, []);
 
-  // 2. Persist orders in IndexedDB (supports much larger image data than localStorage).
   useEffect(() => {
-    if (orders.length === 0) return;
+    if (!dataReady || !dataFilePath || orders.length === 0) return;
     const timeoutId = window.setTimeout(async () => {
-      try {
-        await writeOrdersToDB(orders);
-        setStorageError(false);
-      } catch (error) {
-        console.error('Falha ao salvar ordens no IndexedDB:', error);
-        setStorageError(true);
-      }
-    }, 350);
+      try { await writeDataFile(dataFilePath, orders); setStorageError(false); }
+      catch (error) { console.error('Falha ao salvar no arquivo de produção:', error); setStorageError(true); }
+    }, 500);
     return () => window.clearTimeout(timeoutId);
-  }, [orders]);
+  }, [orders, dataFilePath, dataReady]);
+
+  const handleChooseDataFile = async () => {
+    try {
+      const selected = await chooseDataFile();
+      if (!selected) return;
+      setDataReady(false);
+      setOrders(selected.orders.length ? selected.orders : DEFAULT_ORDERS);
+      setDataFilePath(selected.path);
+      setActiveOSId(selected.orders.length ? selected.orders[0].id : DEFAULT_ORDERS[0].id);
+      setDataReady(true);
+      setStorageError(false);
+    } catch (error) {
+      console.error(error);
+      setStorageError(true);
+      alert('Não foi possível abrir o arquivo selecionado. Verifique se a pasta de rede está acessível.');
+    }
+  };
 
   // 3. LISTEN TO GLOBAL PASTE (CTRL+V) EVENT
   useEffect(() => {
@@ -310,8 +283,7 @@ export default function App() {
           };
           return normalized;
         });
-        if (!window.confirm('Importar ' + imported.length + ' ordem(ns)? Os dados atuais deste navegador serão substituídos.')) return;
-        await writeOrdersToDB(imported);
+        if (!window.confirm('Importar ' + imported.length + ' ordem(ns)? O conteúdo atual do arquivo selecionado será substituído.')) return;
         setOrders(imported);
         setActiveOSId(imported[0].id);
         setStorageError(false);
@@ -723,10 +695,10 @@ export default function App() {
           <div><span>Prazo vencido</span><strong>{counts.overdue}</strong><small>Verificar entrega</small></div>
         </section>
         <section className="workspace-toolbar no-print">
-          <div><ShieldCheck className="w-4 h-4"/><span>Seus registros ficam salvos neste navegador.</span></div>
-          <div><button type="button" onClick={handleExportBackup}><Save className="w-4 h-4"/> Exportar backup</button><button type="button" onClick={() => importInputRef.current?.click()}><Upload className="w-4 h-4"/> Restaurar</button><input ref={importInputRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImportBackup}/></div>
+          <div><ShieldCheck className="w-4 h-4"/><span>Arquivo de produção: {dataFilePath || 'Nenhum arquivo selecionado'}</span></div>
+          <div><button type="button" onClick={handleChooseDataFile}><FolderOpen className="w-4 h-4"/> Escolher arquivo da rede</button><button type="button" onClick={handleExportBackup}><Save className="w-4 h-4"/> Exportar backup</button><button type="button" onClick={() => importInputRef.current?.click()}><Upload className="w-4 h-4"/> Restaurar</button><input ref={importInputRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImportBackup}/></div>
         </section>
-        {storageError && <div className="no-print storage-warning"><AlertTriangle className="w-4 h-4"/> O navegador não conseguiu salvar as alterações. Exporte um backup e libere espaço antes de continuar.</div>}
+        {storageError && <div className="no-print storage-warning"><AlertTriangle className="w-4 h-4"/> Não foi possível acessar ou salvar o arquivo. Confira a conexão com a pasta de rede.</div>}
         <div className="workspace-columns">
           <aside className="workspace-history no-print">{orders.length > 0 && <OSHistory orders={historyOrders.length ? historyOrders : orders} activeId={activeOSId} onSelect={handleSelectOS} onCreateNew={handleCreateNew} onDelete={handleDeleteOS} onDuplicate={handleDuplicateOS}/>}</aside>
           <section className="workspace-editor no-print">

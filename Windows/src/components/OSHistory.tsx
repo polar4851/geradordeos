@@ -50,7 +50,7 @@ function OSHistory({
       <div className="flex justify-between items-center mb-4">
         <div>
           <h2 className="text-sm font-extrabold text-slate-950 tracking-tight">Histórico de O.S.</h2>
-          <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Salvos no navegador</p>
+          <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Arquivo compartilhado</p>
         </div>
         <button
           type="button"
@@ -185,7 +185,7 @@ function OSHistory({
 
       <div className="mt-4 pt-3 border-t border-slate-200 text-[10px] text-slate-400 flex items-center gap-1.5 justify-center font-semibold">
         <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-        <span className="uppercase tracking-wider">PERSISTÊNCIA LOCAL ATIVA</span>
+        <span className="uppercase tracking-wider">ARQUIVO CENTRAL ATIVO</span>
       </div>
     </div>
   );
