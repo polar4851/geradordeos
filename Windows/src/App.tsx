@@ -138,7 +138,10 @@ export default function App() {
         let path = await window.tracoOS.getDataFilePath();
         if (!path) {
           const selected = await chooseDataFile();
-          if (!selected || cancelled) return;
+          if (!selected || cancelled) {
+            if (!cancelled) { setOrders(DEFAULT_ORDERS); setActiveOSId(DEFAULT_ORDERS[0].id); setStorageError(true); }
+            return;
+          }
           path = selected.path;
           setDataFilePath(path);
           setOrders(selected.orders.length ? selected.orders : DEFAULT_ORDERS);
