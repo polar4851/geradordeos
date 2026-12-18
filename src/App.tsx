@@ -73,9 +73,8 @@ async function readOrdersFromDB(): Promise<ServiceOrder[] | null> {
   const db = await openAppDB();
   return new Promise((resolve, reject) => {
     const request = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get('orders');
-    request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : null);
-    request.onerror = () => reject(request.error);
     request.onsuccess = () => { db.close(); resolve(Array.isArray(request.result) ? request.result : null); };
+    request.onerror = () => { db.close(); reject(request.error); };
   });
 }
 
